@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ElectroLab Scientific Pro v4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
+  font-family:system-ui,-apple-system,sans-serif;color:#e2e8f0;-webkit-tap-highlight-color:transparent}
+#c{display:block;width:100%;height:100%;touch-action:none}
+
+#hud{position:absolute;inset:0;pointer-events:none;z-index:20;
+  display:flex;flex-direction:column;justify-content:space-between;padding:12px}
+.bar{display:flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap}
+.pill{background:rgba(8,12,22,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(148,163,184,.14);border-radius:999px;padding:6px 11px;
+  display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:#cbd5e1;user-select:none}
+.dot{width:7px;height:7px;border-radius:50%;background:#64748b;flex-shrink:0}
+.dot.pos{background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+.dot.neg{background:#f87171;box-shadow:0 0 8px #f87171}
+.dot.gnd{background:#34d399;box-shadow:0 0 8px #34d399}
+.dot.err{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+.meter{width:90px;height:5px;border-radius:99px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.needle{position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:#fff;left:50%;
+  transform:translateX(-50%);box-shadow:0 0 6px #fff;transition:left .35s cubic-bezier(.34,1.2,.64,1)}
+
+/* Scientific panel */
+#sci{
+  position:absolute;top:54px;left:12px;width:min(280px,calc(100vw - 24px));
+  max-height:calc(100vh - 140px);overflow-y:auto;pointer-events:auto;z-index:25;
+  background:rgba(8,12,22,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(148,163,184,.16);border-radius:14px;padding:12px 14px;
+  font-size:11.5px;line-height:1.45;color:#94a3b8;display:none}
+#sci.open{display:block}
+#sci h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:10px 0 4px;font-weight:600}
+#sci h3:first-child{margin-top:0}
+.row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.row .v{color:#e2e8f0;font-variant-numeric:tabular-nums;font-weight:500}
+.row .ok{color:#34d399}.row .bad{color:#f87171}
+.btn-sm{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#cbd5e1;
+  border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;margin-top:8px;width:100%}
+.btn-sm:hover{background:rgba(255,255,255,.1)}
+
+#dock{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;gap:5px;pointer-events:auto;z-index:30;
+  background:rgba(8,12,22,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:7px 9px;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);max-width:calc(100vw - 12px);overflow-x:auto;
+  scrollbar-width:none}
+#dock::-webkit-scrollbar{display:none}
+.tb{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);color:#e2e8f0;font-size:16px;cursor:pointer;
+  display:grid;place-items:center;flex-shrink:0;transition:all .15s;user-select:none}
+.tb.sel{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.45);box-shadow:0 0 0 2px rgba(56,189,248,.12)}
+.sep{width:1px;height:28px;background:rgba(148,163,184,.15);margin:0 2px;align-self:center;flex-shrink:0}
+.act{height:44px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);color:#e2e8f0;font-size:11px;font-weight:600;
+  cursor:pointer;white-space:nowrap;flex-shrink:0}
+.act.primary{background:linear-gradient(135deg,#0ea5e9,#6366f1);border:none;color:#fff}
+.act:disabled,.tb:disabled{opacity:.3;pointer-events:none}
+
+#helpOverlay{position:absolute;inset:0;background:rgba(3,6,12,.75);backdrop-filter:blur(8px);
+  z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+#helpOverlay.show{display:flex}
+#helpCard{background:rgba(12,18,32,.97);border:1px solid rgba(148,163,184,.18);
+  border-radius:16px;padding:18px 16px;max-width:400px;width:100%;max-height:min(82vh,580px);
+  overflow-y:auto;font-size:12.5px;line-height:1.55;color:#94a3b8}
+#helpCard h2{font-size:1rem;color:#e2e8f0;margin-bottom:10px}
+#helpCard h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin:12px 0 4px}
+#helpCard b{color:#cbd5e1}
+.help-close{margin-top:14px;width:100%;height:40px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:600;cursor:pointer}
+
+#loader{position:absolute;inset:0;background:#05080f;z-index:100;display:grid;place-items:center;transition:opacity .45s}
+#loader.hide{opacity:0;pointer-events:none}
+.spin{width:32px;height:32px;border:2.5px solid rgba(56,189,248,.15);border-top-color:#38bdf8;
+  border-radius:50%;animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+
+@media(max-width:640px){
+  #sci{top:48px;left:8px;width:min(260px,calc(100vw - 16px));font-size:10.5px;padding:10px}
+  .tb{width:40px;height:40px;font-size:14px}.act{height:40px;padding:0 8px;font-size:10px}
+  #dock{padding:6px 7px;gap:4px}
+}
+</style>
+</head>
+<body>
+<div id="loader"><div class="spin"></div></div>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="bar" style="justify-content:space-between">
+    <div class="pill"><span style="font-weight:700">ElectroLab</span><span style="opacity:.5;font-size:10px">Scientific Pro v4 · Advanced</span></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <div class="pill" style="gap:8px">
+        <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="netDot"></div><span id="netVal">0.00</span></div>
+        <div class="meter"><div class="needle" id="needle"></div></div>
+        <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="gndDot"></div><span id="gndVal">⌀</span></div>
+        <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="consDot"></div><span id="consVal">Σ</span></div>
+      </div>
+      <button class="pill" id="btnSci" aria-label="Scientific data panel" title="Scientific data panel" style="cursor:pointer;border:none">📊</button>
+      <button class="pill" id="btnHelp" aria-label="Open scientific guide" title="Scientific guide" style="cursor:pointer;border:none">?</button>
+      <button class="pill" id="btnTest" aria-label="Run automated tests" title="Run automated tests" style="cursor:pointer;border:none;font-size:11px">Test</button>
+    </div>
+  </div>
+</div>
+
+<div id="sci">
+  <h3>Charges (nC; educational model)</h3>
+  <div class="row"><span>Glass</span><span class="v" id="qGlass">0</span></div>
+  <div class="row"><span>Silk</span><span class="v" id="qSilk">0</span></div>
+  <div class="row"><span>Ebonite</span><span class="v" id="qEbonite">0</span></div>
+  <div class="row"><span>Wool</span><span class="v" id="qWool">0</span></div>
+  <div class="row"><span>Electroscope total</span><span class="v" id="qElectro">0</span></div>
+  <div class="row"><span>Left leaf</span><span class="v" id="qLeafL">0</span></div>
+  <div class="row"><span>Right leaf</span><span class="v" id="qLeafR">0</span></div>
+  <div class="row"><span>Earth exchange</span><span class="v" id="qEarth">0</span></div>
+  <div class="row"><span>Σ system (nC)</span><span class="v" id="qSum">0</span></div>
+  <div class="row"><span>Conservation error</span><span class="v" id="qErr">0</span></div>
+  <h3>State</h3>
+  <div class="row"><span>Phase</span><span class="v" id="stPhase">idle</span></div>
+  <div class="row"><span>Rod distance</span><span class="v" id="stDist">—</span></div>
+  <div class="row"><span>Polarization</span><span class="v" id="stPol">0</span></div>
+  <div class="row"><span>Leaf angle</span><span class="v" id="stLeaf">0°</span></div>
+  <div class="row"><span>Rub cycles</span><span class="v" id="stRub">0</span></div>
+  <div class="row"><span>Contacts</span><span class="v" id="stContact">0</span></div>
+  <h3>Advanced field approximation</h3>
+  <div class="row"><span>Field model</span><span class="v">Coulomb-inspired proxy</span></div>
+  <div class="row"><span>Softening length</span><span class="v">0.35 scene units</span></div>
+  <div class="row"><span>Field coupling</span><span class="v">normalized 0–1</span></div>
+  <h3>Model params</h3>
+  <div class="row"><span>Δq per rub cycle</span><span class="v">0.16 nC</span></div>
+  <div class="row"><span>q_max (rod / cloth)</span><span class="v">1.20 nC</span></div>
+  <div class="row"><span>Rubbing cycles</span><span class="v" id="cyclesValue">6</span></div>
+  <input id="cyclesRange" type="range" min="2" max="8" step="1" value="6" style="width:100%;accent-color:#38bdf8">
+  <button class="btn-sm" id="btnMarkers">Hide charge markers</button>
+  <h3>Recent experiment log</h3>
+  <div id="historyLog" style="font-size:10px;line-height:1.5;max-height:110px;overflow:auto;color:#94a3b8">No events yet</div>
+  <div class="row"><span>Contact η (ins→cond)</span><span class="v">0.45</span></div>
+  <button class="btn-sm" id="btnRunTests">Run automated tests</button>
+  <pre id="testOut" style="margin-top:8px;font-size:10px;white-space:pre-wrap;color:#64748b"></pre>
+</div>
+
+<div id="dock">
+  <button class="tb" id="tGlass" title="Glass">🔬</button>
+  <button class="tb" id="tEbonite" title="Ebonite">⬛</button>
+  <button class="tb" id="tSilk" title="Silk">🧣</button>
+  <button class="tb" id="tWool" title="Wool">🧶</button>
+  <button class="tb" id="tGround" title="Ground">⏚</button>
+  <div class="sep"></div>
+  <button class="act" id="aRub" disabled>Rub</button>
+  <button class="act" id="aNear" disabled>Near</button>
+  <button class="act" id="aTouch" disabled>Touch</button>
+  <button class="act" id="aAway" disabled>Away</button>
+  <button class="act" id="aGnd" disabled>Ground</button>
+  <div class="sep"></div>
+  <button class="act primary" id="aReset">Reset</button>
+</div>
+
+<div id="helpOverlay">
+  <div id="helpCard">
+    <h2>Scientific Guide</h2>
+    <h3>Charge conservation</h3>
+    <p>Every interaction conserves total charge of the closed system (lab objects + Earth reservoir). Earth is an infinite reservoir at zero potential; charge that flows to or from Earth is recorded so the session sum remains invariant. Independent creation or destruction of charge is forbidden by the engine.</p>
+    <h3>Triboelectric rubbing</h3>
+    <p>Each completed rub cycle transfers <b>Δq = 0.16 nC</b> (educational units). Glass gains +Δq and silk −Δq; ebonite gains −Δq and wool +Δq. The pair conserves its total charge exactly. Cycle count is adjustable; the transfer coefficient is an empirical teaching parameter, not a measured material tribo coefficient.</p>
+    <h3>Contact (charge sharing)</h3>
+    <p>On contact the rod and electroscope share charge as two conductors of <b>equal capacitance</b>:</p>
+    <p style="text-align:center"><b>Q<sub>rod</sub>' = Q<sub>electro</sub>' = (Q<sub>rod</sub> + Q<sub>electro</sub>) / 2</b></p>
+    <p>Total charge is conserved. Both bodies end with the <b>same sign</b> (the sign of the total). A second contact changes nothing until you rub the rod or discharge the electroscope — the pair is already in equilibrium. Markers on a net-charged electroscope show one sign only.</p>
+    <h3>Induction (rod near, no contact)</h3>
+    <p>Net charge on the electroscope remains <b>zero</b>. Free charges separate:</p>
+    <p>• <b>Knob</b> → charge <b>opposite</b> to the rod<br>
+       • <b>Leaves</b> → charge <b>same</b> as the rod (they repel and open)</p>
+    <p>Example: negative rod → knob positive, leaves negative. Positive rod → knob negative, leaves positive. Knob and leaves never carry the same sign during pure induction.</p>
+    <h3>Grounding</h3>
+    <p><b>No rod / rod far:</b> all net charge on the electroscope flows to Earth → electroscope neutral, leaves closed.</p>
+    <p><b>Rod near (not touching):</b> charge of the same sign as the rod flows to Earth. Electroscope is left with net charge <b>opposite</b> to the rod. Leaves close; residual opposite charge is bound on the knob. Then: Unground → Away to trap and redistribute that charge on the leaves.</p>
+    <p><b>Rod touching the knob:</b> electroscope is held at earth potential and discharges completely to zero.</p>
+    <p><b>Order matters:</b> Unground before Away. Away while still grounded is blocked.</p>
+    <h3>Leaves</h3>
+    <p>Opening angle is obtained from torque balance: Coulomb repulsion between the two leaf charges versus gravitational restoring torque (leaf mass, length, pivot). Leaves are treated as point charges at their centres and move symmetrically. A documented visual scale factor is applied only inside the angle calculation so deflection is clearly visible in the 3D view; the charge values shown in the scientific panel remain the true model nC values.</p>
+    <h3>Assumptions and limitations</h3>
+    <p>Displayed values are model nC units. Surface-charge markers are schematic. Induction uses a normalized inverse-square proxy with softening length, not a geometry-resolved electrostatic solve. Contact and tribo transfers are empirical. A full boundary-element or finite-element model would be required for quantitative field and surface-density predictions. The simulation prioritises correct qualitative behaviour, charge conservation, and the textbook induction sequence.</p>
+    <button class="help-close" id="helpClose">Close</button>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+/* ═══════════════════════════════════════════════════════════
+   PHYSICS ENGINE  (independent of Three.js) — ElectroLab Pro v4
+   Units: abstract charge units (1 unit ≈ educational nC scale)
+   ═══════════════════════════════════════════════════════════ */
+
+const PARAM = {
+  // Triboelectric model: charge values are educational nC units.
+  // Transfer per cycle is an empirical teaching parameter (not a measured tribo coefficient).
+  DQ_RUB: 0.16,
+  Q_MAX_ROD: 1.20,
+  Q_MAX_CLOTH: 1.20,
+  RUB_CYCLES_DEFAULT: 6,
+
+  // Contact: charge sharing at equal capacitance (teaching conduction model).
+  // Q_rod' = Q_electro' = (Q_rod + Q_electro) / 2. Total charge conserved.
+  // ETA_CONTACT / TIP_FRACTION kept for panel display compatibility only.
+  ETA_CONTACT: 0.50,
+  TIP_FRACTION: 0.50,
+  CONTACT_RADIUS: 0.20,
+
+  // Induction field-coupling proxy (normalized, not SI E-field in N/C).
+  // Softened Coulomb form prevents singularity; K_IND scales UI response into [0,1].
+  K_IND: 2.40,
+  D0_IND: 0.35,
+
+  // Leaf mechanics: torque balance of Coulomb repulsion vs gravity.
+  // Point-charge approximation on leaf centres.
+  // LEAF_VISUAL_SCALE amplifies the educational nC charges ONLY for the
+  // angle calculation so deflection is clearly visible in the 3D view.
+  // Displayed charge values in the panel remain the true model nC values.
+  LEAF_M: 1.0e-7,
+  LEAF_L: 0.14,
+  LEAF_G: 9.81,
+  LEAF_MIN_SEPARATION: 0.002,
+  K_ELEC: 8.9875517923e9,
+  LEAF_MAX_ANGLE: 0.70,  // ~40° mechanical stop — moderate opening
+  LEAF_VISUAL_SCALE: 7.5, // visual amplification for leaf angle only
+
+  KNOB_POS: { x: 0, y: 1.765, z: 0 },
+  ROD_TIP_LOCAL_X: 0.29,
+};
+
+/* ── Central charge ledger ──────────────────────────────────
+   Every body that can hold net charge is tracked here.
+   Electroscope is ONE conductor (knob + stem + leaves share potential).
+   Surface distribution is derived from total Q + induction state; it is
+   never an independent conserved quantity.
+   Earth is a reservoir: exchange is recorded so that
+   (lab objects + earth) is conserved from session start.
+*/
+const Bodies = {
+  glass:   { q: 0, type: 'insulator', name: 'glass' },
+  silk:    { q: 0, type: 'insulator', name: 'silk' },
+  ebonite: { q: 0, type: 'insulator', name: 'ebonite' },
+  wool:    { q: 0, type: 'insulator', name: 'wool' },
+  electro: { q: 0, type: 'conductor', name: 'electro', grounded: false },
+  earth:   { q: 0, type: 'reservoir', name: 'earth' },
+};
+
+/* ── Explicit experiment state machine ─────────────────────
+   Transitions are validated; impossible sequences are rejected.
+*/
+const STATE = {
+  IDLE: 'idle',
+  ROD_CHARGED: 'rod_charged',
+  APPROACHING: 'approaching',
+  INDUCTION: 'induction',
+  CONTACTING: 'contacting',
+  GROUNDING: 'grounding',
+  GROUNDED_INDUCTION: 'grounded_induction',
+  UNGROUNDING: 'ungrounding',
+  SEPARATING: 'separating',
+  RUBBING: 'rubbing',
+};
+
+let phase = STATE.IDLE;
+let activeRod = null;
+let rodNear = false;
+let rodDist = 99;
+let pol = 0;       // polarization magnitude in [0,1]
+let polSign = 0;   // sign of rod that produces the polarization
+let leafAngle = 0;
+let rubCyclesTotal = 0;
+let contactCount = 0;
+let contactDoneThisApproach = false; // after one contact, no more transfer until Away
+// Tip surface of insulator is depleted after contact; only rubbing restores transferable tip charge
+const tipReady = { glass: true, ebonite: true };
+let history = [];
+let _initialSum = 0;
+
+function systemSum() {
+  return Bodies.glass.q + Bodies.silk.q + Bodies.ebonite.q +
+         Bodies.wool.q + Bodies.electro.q + Bodies.earth.q;
+}
+
+function conservationError() {
+  return Math.abs(systemSum() - _initialSum);
+}
+
+function snapshot(label) {
+  const s = {
+    label,
+    glass: Bodies.glass.q, silk: Bodies.silk.q,
+    ebonite: Bodies.ebonite.q, wool: Bodies.wool.q,
+    electro: Bodies.electro.q, earth: Bodies.earth.q,
+    sum: systemSum(), err: conservationError(),
+    pol, polSign, leafAngle, phase
+  };
+  history.push(s);
+  if (history.length > 24) history.shift();
+  renderHistory();
+  return s;
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyLog');
+  if (!el) return;
+  el.innerHTML = history.slice(-8).reverse().map(x =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(148,163,184,.10);padding:2px 0"><span>${String(x.label).replace(/[<>]/g,'')}</span><b>${x.electro>=0?'+':''}${x.electro.toFixed(3)} nC</b></div>`
+  ).join('') || 'No events yet';
+}
+
+function assertConservation(tol = 1e-9) {
+  const e = conservationError();
+  if (e > tol) console.warn('[Conservation]', e, snapshot('fail'));
+  return e <= tol;
+}
+
+/* --- Triboelectric rubbing (pair conserves charge) --- */
+function rubCycle(rodId, clothId) {
+  let signRod;
+  if (rodId === 'glass' && clothId === 'silk') signRod = +1;
+  else if (rodId === 'ebonite' && clothId === 'wool') signRod = -1;
+  else return { ok: false, reason: 'invalid pair' };
+
+  const rod = Bodies[rodId];
+  const cloth = Bodies[clothId];
+  const dq = PARAM.DQ_RUB;
+  const roomRod = PARAM.Q_MAX_ROD - Math.abs(rod.q);
+  const roomCloth = PARAM.Q_MAX_CLOTH - Math.abs(cloth.q);
+  const actual = Math.min(dq, roomRod, roomCloth);
+  if (actual < 1e-6) return { ok: true, transferred: 0, saturated: true };
+
+  rod.q += signRod * actual;
+  cloth.q -= signRod * actual;
+  rubCyclesTotal++;
+  tipReady[rodId] = true; // rubbing restores transferable tip charge
+  assertConservation();
+  return { ok: true, transferred: actual, saturated: false };
+}
+
+function rodTipWorld(rodId) {
+  const g = tools[rodId];
+  if (!g) return new THREE.Vector3();
+  // Rod groups are never rotated in this sim (only translated).
+  // Compute tip in world space directly so we never depend on a stale matrixWorld
+  // (localToWorld can lag one frame after position.lerp / position.set).
+  return new THREE.Vector3(
+    g.position.x + PARAM.ROD_TIP_LOCAL_X,
+    g.position.y,
+    g.position.z
+  );
+}
+
+function tipKnobDistance(rodId) {
+  const tip = rodTipWorld(rodId);
+  const knob = new THREE.Vector3(PARAM.KNOB_POS.x, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  return tip.distanceTo(knob);
+}
+
+/* --- Contact: insulator tip → conducting electroscope ---
+   Glass/ebonite remain insulators. Only a fraction of tip-local charge
+   transfers; the rod does not equipotential-share with the electroscope.
+   Total charge of the isolated pair is conserved.
+*/
+function contactInsulatorToConductor(rodId) {
+  if (Bodies.electro.grounded) return { ok: false, transferred: 0, reason: 'grounded' };
+
+  const rod = Bodies[rodId];
+  const ele = Bodies.electro;
+
+  const dist = tipKnobDistance(rodId);
+  if (dist > PARAM.CONTACT_RADIUS) {
+    return { ok: false, transferred: 0, reason: 'no-contact', dist };
+  }
+
+  // ── Conductor-style charge sharing (equal capacitance model) ─────────
+  // When two bodies make electrical contact they reach a common potential.
+  // For equal capacitance C_rod ≈ C_electro:
+  //   Q_total = Q_rod + Q_electro  (conserved)
+  //   Q_rod' = Q_electro' = Q_total / 2
+  // Both end with the SAME sign (sign of Q_total), or both zero if Q_total = 0.
+  // A second contact with the same pair does nothing further — already at equilibrium.
+  // This is the standard teaching model for charging by conduction / sharing.
+  const qRodBefore = rod.q;
+  const qEleBefore = ele.q;
+  const qTotal = qRodBefore + qEleBefore;
+  const qEach = qTotal / 2;
+
+  // Already equalized?
+  if (Math.abs(rod.q - qEach) < 1e-6 && Math.abs(ele.q - qEach) < 1e-6) {
+    return { ok: true, transferred: 0, reason: 'equilibrium', dist };
+  }
+
+  const dq = qEach - qEleBefore; // charge added to electroscope (removed from rod)
+  rod.q = qEach;
+  ele.q = qEach;
+
+  contactCount++;
+  contactDoneThisApproach = false;
+  tipReady[rodId] = true;
+  assertConservation();
+  return { ok: true, transferred: dq, dist, qTotal, qEach };
+}
+
+/* --- Induction polarization (net Q unchanged until grounding) ---
+   Rod of sign S near the knob:
+   - Free charge of sign S is driven toward the leaves.
+   - Opposite charge accumulates on the knob.
+   - Leaves therefore carry the SAME sign as the rod and diverge.
+   - Net charge on the electroscope remains exactly Bodies.electro.q.
+*/
+function updatePolarization(rodId, distance) {
+  if (!rodId || distance > 2.5) {
+    pol = 0; polSign = 0; return;
+  }
+  const qRod = Bodies[rodId].q;
+  if (Math.abs(qRod) < 1e-6) { pol = 0; polSign = 0; return; }
+
+  const r = Math.max(0.04, distance);
+  const softR2 = r * r + PARAM.D0_IND * PARAM.D0_IND;
+  const referenceR2 = 2 * PARAM.D0_IND * PARAM.D0_IND;
+  const normalizedField = referenceR2 / softR2;
+  const fieldCoupling = Math.abs(qRod) * PARAM.K_IND * normalizedField;
+  pol = Math.min(1, fieldCoupling);
+  polSign = Math.sign(qRod);
+}
+
+function polarizationSplit() {
+  if (pol < 0.02 || Bodies.electro.grounded) {
+    return { qKnob: 0, qLeaves: 0 };
+  }
+  const sep = pol * 0.95;
+  return {
+    qKnob: -polSign * sep,
+    qLeaves: +polSign * sep
+  };
+}
+
+/* --- Grounding: connection to a large reservoir at Earth potential ---
+   Case A — rod near and polarized:
+     Charge of the SAME sign as the rod (sitting on the leaves) flows to Earth.
+     The electroscope is left with net charge OPPOSITE to the rod.
+     Leaves collapse because that like-sign excess has left; the remaining
+     opposite charge is held on the knob by the external field of the rod.
+   Case B — no rod / not polarized:
+     Any existing net charge drains to Earth → electroscope neutral.
+   Order of operations matters: disconnecting Earth before removing the rod
+   traps the opposite charge; removing the rod while still grounded allows
+   re-neutralization (prevented by the action layer).
+*/
+function groundConnect() {
+  Bodies.electro.grounded = true;
+
+  // If a charged insulator tip is physically touching the knob while we ground,
+  // the electroscope is held at earth potential: any net charge on it flows to Earth.
+  // Tip charge on the insulator does not freely flow (insulator), but the electroscope
+  // itself must read zero while grounded and shorted by contact.
+  const touching = rodNear && activeRod && tipKnobDistance(activeRod) <= PARAM.CONTACT_RADIUS;
+
+  if (touching) {
+    const flow = -Bodies.electro.q;
+    Bodies.electro.q += flow;
+    Bodies.earth.q -= flow;
+  } else if (rodNear && activeRod && pol > 0.02) {
+    // Classic induction grounding (rod near, NOT touching):
+    // Charge of the SAME sign as the rod flows to Earth.
+    // Electroscope is left with net charge OPPOSITE to the rod.
+    // Leaves collapse; residual opposite charge is bound on the knob by the rod field.
+    const rodQ = Math.abs(Bodies[activeRod].q);
+    const strength = Math.min(0.90, pol * (0.35 + 0.50 * Math.min(1, rodQ / PARAM.Q_MAX_ROD)));
+    const qTarget = -polSign * strength;
+    const flow = qTarget - Bodies.electro.q;
+    Bodies.electro.q += flow;
+    Bodies.earth.q -= flow;
+  } else {
+    // No external field: full discharge to Earth
+    const flow = -Bodies.electro.q;
+    Bodies.electro.q += flow;
+    Bodies.earth.q -= flow;
+  }
+  assertConservation();
+}
+
+function groundDisconnect() {
+  Bodies.electro.grounded = false;
+  assertConservation();
+}
+
+/* --- Leaf angle from torque balance ---
+   Effective like-sign charge on the two leaves drives repulsion.
+   - Pure polarization: leaves hold charge same sign as rod.
+   - Grounded + rod near: that excess drained → leaves ≈ 0 → closed.
+   - Net charged (after induction complete or contact): leaves share net Q.
+*/
+function computeLeafAngle() {
+  const q = electroscopeSurfaceChargeModel();
+  // Use magnitude of like-sign leaf charge for repulsion
+  const qNC = 0.5 * (Math.abs(q.left) + Math.abs(q.right));
+  if (qNC < 0.008) return 0;
+  // Visual scale applies ONLY to the torque calculation so leaves open clearly.
+  // Panel charge readouts stay true model values.
+  const qC = qNC * PARAM.LEAF_VISUAL_SCALE * 1e-9;
+  const m = PARAM.LEAF_M, L = PARAM.LEAF_L, g = PARAM.LEAF_G;
+  const k = PARAM.K_ELEC, minSep = PARAM.LEAF_MIN_SEPARATION, maxA = PARAM.LEAF_MAX_ANGLE;
+  const balance = theta => {
+    const r = Math.max(minSep, 2 * L * Math.sin(theta));
+    const F = k * qC * qC / (r * r);
+    return F * Math.cos(theta) - m * g * Math.sin(theta);
+  };
+  if (balance(maxA) >= 0) return maxA;
+  let lo = 0, hi = maxA;
+  for (let i = 0; i < 64; i++) {
+    const mid = (lo + hi) / 2;
+    if (balance(mid) > 0) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function physicsReset() {
+  for (const k of ['glass', 'silk', 'ebonite', 'wool', 'electro', 'earth']) {
+    Bodies[k].q = 0;
+  }
+  Bodies.electro.grounded = false;
+  phase = STATE.IDLE;
+  activeRod = null;
+  rodNear = false;
+  rodDist = 99;
+  pol = 0; polSign = 0;
+  leafAngle = 0;
+  rubCyclesTotal = 0;
+  contactCount = 0;
+  contactDoneThisApproach = false;
+  tipReady.glass = true;
+  tipReady.ebonite = true;
+  history = [];
+  _initialSum = 0;
+  // Return tools to home so tipKnobDistance is not left at contact from prior tests
+  if (typeof tools !== 'undefined') {
+    if (tools.glass) tools.glass.position.set(-1.18, 1.05, 0.58);
+    if (tools.ebonite) tools.ebonite.position.set(-0.55, 1.05, 0.58);
+    if (tools.silk) tools.silk.position.set(0.55, 0.98, 0.58);
+    if (tools.wool) tools.wool.position.set(1.12, 0.98, 0.58);
+  }
+  snapshot('reset');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AUTOMATED PHYSICS VALIDATION SUITE
+   ═══════════════════════════════════════════════════════════ */
+function runTests() {
+  if (busy) return 'Wait for the current animation to finish before running tests.';
+  const saved = {
+    q: Object.fromEntries(Object.keys(Bodies).map(k => [k, Bodies[k].q])),
+    grounded: Bodies.electro.grounded, phase, activeRod, rodNear, rodDist,
+    pol, polSign, leafAngle, rubCyclesTotal, contactCount, contactDoneThisApproach,
+    tipReady: { glass: tipReady.glass, ebonite: tipReady.ebonite },
+    history: history.slice(), initialSum: _initialSum,
+    selected, selectedRod, selectedCloth,
+    pos: Object.fromEntries(Object.keys(tools).map(k => [k, tools[k].position.clone()])),
+    rot: Object.fromEntries(Object.keys(tools).map(k => [k, tools[k].rotation.clone()])),
+    gnd: gndGroup.visible
+  };
+  const lines = [];
+  const ok = (name, cond, detail = '') => {
+    lines.push((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : ''));
+    return cond;
+  };
+
+  // T1 glass–silk conservation
+  physicsReset();
+  for (let i = 0; i < 5; i++) rubCycle('glass', 'silk');
+  ok('T1 glass positive', Bodies.glass.q > 0, 'q=' + Bodies.glass.q.toFixed(3));
+  ok('T1 silk negative', Bodies.silk.q < 0, 'q=' + Bodies.silk.q.toFixed(3));
+  ok('T1 equal opposite', Math.abs(Bodies.glass.q + Bodies.silk.q) < 1e-9);
+  ok('T1 sum conserved', Math.abs(systemSum()) < 1e-9);
+
+  // T2 ebonite–wool
+  physicsReset();
+  for (let i = 0; i < 5; i++) rubCycle('ebonite', 'wool');
+  ok('T2 ebonite negative', Bodies.ebonite.q < 0);
+  ok('T2 wool positive', Bodies.wool.q > 0);
+  ok('T2 equal opposite', Math.abs(Bodies.ebonite.q + Bodies.wool.q) < 1e-9);
+
+  // T3 accumulation
+  physicsReset();
+  rubCycle('glass', 'silk');
+  const q1 = Bodies.glass.q;
+  rubCycle('glass', 'silk');
+  ok('T3 accumulates', Bodies.glass.q > q1 + 1e-6, q1.toFixed(3) + ' → ' + Bodies.glass.q.toFixed(3));
+
+  // T4 induction — net unchanged
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  activeRod = 'glass'; rodNear = true;
+  updatePolarization('glass', 0.4);
+  ok('T4 pol > 0', pol > 0.1, 'pol=' + pol.toFixed(3));
+  ok('T4 electro net still 0', Math.abs(Bodies.electro.q) < 1e-9);
+
+  // T5 negative rod polarization sign
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  updatePolarization('ebonite', 0.4);
+  ok('T5 polSign negative', polSign < 0);
+
+  // T6–T7 textbook induction charging (negative rod → positive electroscope)
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  // place at induction distance (NOT contact)
+  tools.ebonite.position.set(0.18, 1.72, 0.10);
+  updatePolarization('ebonite', tipKnobDistance('ebonite'));
+  ok('T6a leaves pol same sign as rod', polSign < 0 && pol > 0.1);
+  groundConnect();
+  ok('T6b electro opposite to rod while grounded', Bodies.electro.q > 0.05, 'q=' + Bodies.electro.q.toFixed(3));
+  groundDisconnect();
+  ok('T7a charge kept after unground', Bodies.electro.q > 0.05, 'q=' + Bodies.electro.q.toFixed(3));
+  const qTrap = Bodies.electro.q;
+  rodNear = false; activeRod = null; updatePolarization(null, 99);
+  ok('T7b net kept after away', Math.abs(Bodies.electro.q - qTrap) < 1e-9);
+  ok('T7c conserved after induction', conservationError() < 1e-9);
+
+  // T8 geometry-gated contact
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  const far = contactInsulatorToConductor('glass');
+  ok('T8a far contact rejected', far.ok === false && far.reason === 'no-contact', far.reason || '');
+  tools.glass.position.set(
+    PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X,
+    PARAM.KNOB_POS.y,
+    PARAM.KNOB_POS.z
+  );
+  const sumBefore = systemSum();
+  const qRodBefore = Bodies.glass.q;
+  const near = contactInsulatorToConductor('glass');
+  ok('T8b near contact ok', near.ok && Math.abs(near.transferred) > 1e-6, 'dq=' + (near.transferred || 0).toFixed(3));
+  ok('T8c equal share', Math.abs(Bodies.glass.q - Bodies.electro.q) < 1e-9,
+    'rod=' + Bodies.glass.q.toFixed(3) + ' ele=' + Bodies.electro.q.toFixed(3));
+  ok('T8d each = half total', Math.abs(Bodies.glass.q - qRodBefore / 2) < 1e-9);
+  ok('T8e conserved', Math.abs(systemSum() - sumBefore) < 1e-9);
+
+  // T9 second contact: already at equilibrium → zero transfer
+  const qAfterFirst = Bodies.electro.q;
+  const second = contactInsulatorToConductor('glass');
+  ok('T9 second contact equilibrium', second.ok && Math.abs(second.transferred) < 1e-9, second.reason || '');
+  ok('T9 charges unchanged', Math.abs(Bodies.electro.q - qAfterFirst) < 1e-9);
+  ok('T9 conservation after second', conservationError() < 1e-9);
+
+  // T10 global conservation
+  ok('T10 final |err| < 1e-9', conservationError() < 1e-9, 'err=' + conservationError());
+
+  // T11 polarization split signs
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  updatePolarization('ebonite', 0.3);
+  const sp = polarizationSplit();
+  ok('T11 leaves same sign as rod', Math.sign(sp.qLeaves) === polSign || pol < 0.02);
+  ok('T11 knob opposite to rod', Math.sign(sp.qKnob) === -polSign || pol < 0.02);
+
+  // T12 / T13 contact polarity
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  const pc = contactInsulatorToConductor('glass');
+  ok('T12 positive rod → positive electroscope', pc.transferred > 0 && Bodies.electro.q > 0);
+
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  tools.ebonite.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  const nc = contactInsulatorToConductor('ebonite');
+  ok('T13 negative rod → negative electroscope', nc.transferred < 0 && Bodies.electro.q < 0);
+
+  // T14 / T15 leaf symmetry under induction
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  activeRod = 'glass'; rodNear = true; updatePolarization('glass', 0.4);
+  const lq = electroscopeSurfaceChargeModel();
+  ok('T14 both leaves carry same sign', lq.left > 0 && lq.right > 0);
+  ok('T15 left/right leaves symmetric', Math.abs(lq.left - lq.right) < 1e-10);
+
+  // T16 positive-rod induction + grounding → negative electroscope
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  activeRod = 'glass'; rodNear = true;
+  tools.glass.position.set(0.18, 1.72, 0.10);
+  updatePolarization('glass', tipKnobDistance('glass'));
+  ok('T16a polSign positive', polSign > 0);
+  groundConnect();
+  ok('T16b electro opposite (negative)', Bodies.electro.q < -0.05, 'q=' + Bodies.electro.q.toFixed(3));
+  groundDisconnect();
+  const qNeg = Bodies.electro.q;
+  rodNear = false; activeRod = null; updatePolarization(null, 99);
+  ok('T16c trapped charge retained', Math.abs(Bodies.electro.q - qNeg) < 1e-9);
+
+  // T17 grounding without rod drains existing charge
+  physicsReset();
+  Bodies.electro.q = 0.4;
+  groundConnect();
+  ok('T17 grounded drains net charge', Math.abs(Bodies.electro.q) < 1e-9);
+  ok('T17 earth received the charge', Math.abs(Bodies.earth.q - 0.4) < 1e-9, 'earth=' + Bodies.earth.q.toFixed(3));
+  groundDisconnect();
+
+  // T18 leaves closed while grounded + polarized
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  tools.ebonite.position.set(0.18, 1.72, 0.10);
+  updatePolarization('ebonite', tipKnobDistance('ebonite'));
+  groundConnect();
+  const qG = electroscopeSurfaceChargeModel();
+  ok('T18 leaves near zero while grounded+rod near', Math.abs(qG.left) < 0.05 && Math.abs(qG.right) < 0.05);
+
+  // T19 reset restores zero
+  physicsReset();
+  ok('T19 reset zeros all charges', Math.abs(systemSum()) < 1e-9 && Math.abs(Bodies.electro.q) < 1e-9);
+
+  // T20 average model: first shares, second is equilibrium
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  const c1 = contactInsulatorToConductor('glass');
+  const c2 = contactInsulatorToConductor('glass');
+  ok('T20 first contact transfers', c1.ok && Math.abs(c1.transferred) > 1e-6);
+  ok('T20 equal after first', Math.abs(Bodies.glass.q - Bodies.electro.q) < 1e-9);
+  ok('T20 second is equilibrium', c2.ok && Math.abs(c2.transferred) < 1e-9, c2.reason || '');
+
+  // T21 conservation
+  const sumB = systemSum();
+  contactInsulatorToConductor('glass');
+  ok('T21 conservation after multi-contact', Math.abs(systemSum() - sumB) < 1e-9);
+
+  // T22 net-charged electroscope never shows dual signs on leaves
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  contactInsulatorToConductor('glass');
+  // electro is positive; bring negative rod near (simulate residual ebonite field)
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  updatePolarization('ebonite', 0.35);
+  const dual = electroscopeSurfaceChargeModel();
+  const leafSign = Math.sign(dual.left);
+  const netSign = Math.sign(Bodies.electro.q);
+  ok('T22 net-charged leaves same sign as net (no dual)', leafSign === netSign || Math.abs(dual.left) < 0.02,
+    'leaf=' + dual.left.toFixed(3) + ' net=' + Bodies.electro.q.toFixed(3));
+  ok('T22 knob same sign as net', Math.sign(dual.knob) === netSign || Math.abs(dual.knob) < 0.02);
+
+  // T23 pure induction still shows opposite knob vs leaves
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  activeRod = 'ebonite'; rodNear = true;
+  updatePolarization('ebonite', 0.35);
+  const pure = electroscopeSurfaceChargeModel();
+  ok('T23 pure ind leaves same as rod', Math.sign(pure.left) === polSign);
+  ok('T23 pure ind knob opposite to rod', Math.sign(pure.knob) === -polSign);
+
+  // T24 opposite contact neutralizes algebraically
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  contactInsulatorToConductor('glass');
+  const qPos = Bodies.electro.q;
+  ok('T24a electro positive after glass contact', qPos > 0.1);
+  // re-rub ebonite, contact to neutralize
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool');
+  contactDoneThisApproach = false;
+  tools.ebonite.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  const negC = contactInsulatorToConductor('ebonite');
+  ok('T24b negative transfer', negC.transferred < 0);
+  ok('T24c net reduced or flipped', Bodies.electro.q < qPos);
+  // After opposite contact, electro MUST have same sign as the (negative) rod
+  ok('T24c2 equal share after opposite contact',
+    Math.abs(Bodies.electro.q - Bodies.ebonite.q) < 1e-9,
+    'electro=' + Bodies.electro.q.toFixed(3) + ' rod=' + Bodies.ebonite.q.toFixed(3));
+  ok('T24c3 both negative (sign of total)',
+    Bodies.electro.q < 0 && Bodies.ebonite.q < 0,
+    'electro=' + Bodies.electro.q.toFixed(3));
+  const afterOpp = electroscopeSurfaceChargeModel();
+  const signs = [Math.sign(afterOpp.knob), Math.sign(afterOpp.left), Math.sign(afterOpp.right)].filter(x => x !== 0);
+  ok('T24d no dual signs after opposite contact', signs.length === 0 || signs.every(x => x === signs[0]));
+  // Rod and electro same sign (or electro ~0)
+  ok('T24e rod and electro same sign',
+    Math.abs(Bodies.electro.q) < 0.02 || Math.sign(Bodies.electro.q) === Math.sign(Bodies.ebonite.q),
+    'electro=' + Bodies.electro.q.toFixed(3) + ' rod=' + Bodies.ebonite.q.toFixed(3));
+
+
+  // T25 pure induction: knob opposite to rod, leaves same as rod (never both positive)
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('ebonite', 'wool'); // negative rod
+  activeRod = 'ebonite'; rodNear = true;
+  tools.ebonite.position.set(0.18, 1.72, 0.10);
+  updatePolarization('ebonite', tipKnobDistance('ebonite'));
+  const indNeg = electroscopeSurfaceChargeModel();
+  ok('T25a neg rod → knob POSITIVE', indNeg.knob > 0.05, 'knob=' + indNeg.knob.toFixed(3));
+  ok('T25b neg rod → leaves NEGATIVE', indNeg.left < -0.05, 'leaf=' + indNeg.left.toFixed(3));
+  ok('T25c knob and leaves opposite signs', Math.sign(indNeg.knob) === -Math.sign(indNeg.left));
+
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk'); // positive rod
+  activeRod = 'glass'; rodNear = true;
+  tools.glass.position.set(0.18, 1.72, 0.10);
+  updatePolarization('glass', tipKnobDistance('glass'));
+  const indPos = electroscopeSurfaceChargeModel();
+  ok('T25d pos rod → knob NEGATIVE', indPos.knob < -0.05, 'knob=' + indPos.knob.toFixed(3));
+  ok('T25e pos rod → leaves POSITIVE', indPos.left > 0.05, 'leaf=' + indPos.left.toFixed(3));
+  ok('T25f knob and leaves opposite signs', Math.sign(indPos.knob) === -Math.sign(indPos.left));
+
+  // T26 ground while tip touching → electroscope fully zero
+  physicsReset();
+  for (let i = 0; i < 6; i++) rubCycle('glass', 'silk');
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  contactInsulatorToConductor('glass');
+  ok('T26a charged after contact', Math.abs(Bodies.electro.q) > 0.1);
+  activeRod = 'glass'; rodNear = true;
+  // tip still at contact position from test setup
+  tools.glass.position.set(PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+  groundConnect();
+  ok('T26b ground while touching → electro zero', Math.abs(Bodies.electro.q) < 1e-9, 'q=' + Bodies.electro.q.toFixed(4));
+  groundDisconnect();
+
+  // T27 ground without rod → zero
+  physicsReset();
+  Bodies.electro.q = 0.55;
+  groundConnect();
+  ok('T27 ground alone → zero', Math.abs(Bodies.electro.q) < 1e-9);
+  const gSurf = electroscopeSurfaceChargeModel();
+  ok('T27 all markers zero while grounded', Math.abs(gSurf.knob)+Math.abs(gSurf.left)+Math.abs(gSurf.right) < 1e-9);
+  groundDisconnect();
+
+  // Restore user state
+  for (const k of Object.keys(saved.q)) Bodies[k].q = saved.q[k];
+  Bodies.electro.grounded = saved.grounded;
+  phase = saved.phase; activeRod = saved.activeRod;
+  rodNear = saved.rodNear; rodDist = saved.rodDist;
+  pol = saved.pol; polSign = saved.polSign; leafAngle = saved.leafAngle;
+  rubCyclesTotal = saved.rubCyclesTotal; contactCount = saved.contactCount;
+  contactDoneThisApproach = saved.contactDoneThisApproach;
+  if (saved.tipReady) { tipReady.glass = saved.tipReady.glass; tipReady.ebonite = saved.tipReady.ebonite; }
+  history = saved.history; _initialSum = saved.initialSum;
+  selected = saved.selected; selectedRod = saved.selectedRod; selectedCloth = saved.selectedCloth;
+  for (const k of Object.keys(saved.pos)) {
+    tools[k].position.copy(saved.pos[k]);
+    tools[k].rotation.copy(saved.rot[k]);
+  }
+  gndGroup.visible = saved.gnd;
+  refreshCharges(); renderHistory(); syncUI();
+  return lines.join('\n');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   THREE.JS RENDERER (display only — no physics decisions)
+   ═══════════════════════════════════════════════════════════ */
+
+const canvas = document.getElementById('c');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+} catch (err) {
+  const loader = document.getElementById('loader');
+  loader.innerHTML = '<div style="max-width:420px;padding:24px;text-align:center;color:#e2e8f0;font:14px/1.6 system-ui">WebGL could not be initialized. Please enable hardware acceleration or try a browser that supports WebGL.</div>';
+  throw err;
+}
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  const loader = document.getElementById('loader');
+  loader.classList.remove('hide');
+  loader.innerHTML = '<div style="max-width:420px;padding:24px;text-align:center;color:#e2e8f0;font:14px/1.6 system-ui">The graphics context was lost. Reload this page to restart the experiment.</div>';
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, window.innerWidth < 700 ? 1.25 : 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05080f);
+scene.fog = new THREE.FogExp2(0x05080f, 0.032);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 60);
+camera.position.set(3.0, 2.25, 4.5);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.12, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 2.3;
+controls.maxDistance = 8.2;
+controls.minPolarAngle = 0.18;
+controls.maxPolarAngle = Math.PI / 2 - 0.05;
+controls.enablePan = false;
+
+scene.add(new THREE.HemisphereLight(0xa8c4e8, 0x080a10, 0.42));
+const key = new THREE.DirectionalLight(0xfff1e0, 1.35);
+key.position.set(4.8, 7.5, 3.8);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.near = 1; key.shadow.camera.far = 22;
+key.shadow.camera.left = key.shadow.camera.bottom = -7;
+key.shadow.camera.right = key.shadow.camera.top = 7;
+key.shadow.bias = -0.0003;
+scene.add(key);
+scene.add(new THREE.DirectionalLight(0x8eb8ff, 0.28).translateX(-4).translateY(3).translateZ(-2));
+const rim = new THREE.PointLight(0x7c6dff, 0.55, 14); rim.position.set(-2, 3.1, 2.8); scene.add(rim);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16),
+  new THREE.MeshStandardMaterial({ color: 0x101620, roughness: 0.9, metalness: 0.04 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(20, 40, 0x1e293b, 0x101620);
+grid.position.y = 0.002; grid.material.transparent = true; grid.material.opacity = 0.38; scene.add(grid);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x0c121c, roughness: 0.95 });
+const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), wallMat); back.position.set(0, 5, -6); scene.add(back);
+
+const table = new THREE.Group();
+const wood = new THREE.MeshStandardMaterial({ color: 0x3a2818, roughness: 0.68, metalness: 0.06 });
+const top = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.09, 1.95), wood);
+top.position.y = 0.92; top.castShadow = true; top.receiveShadow = true; table.add(top);
+[[-1.6,-0.82],[1.6,-0.82],[-1.6,0.82],[1.6,0.82]].forEach(([x,z])=>{
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048,0.055,0.92,12),
+    new THREE.MeshStandardMaterial({ color: 0x271c12, roughness: 0.8 }));
+  leg.position.set(x,0.46,z); leg.castShadow = true; table.add(leg);
+});
+scene.add(table);
+
+/* Electroscope */
+const electro = new THREE.Group(); electro.position.set(0, 0.965, 0);
+const brass = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.22, metalness: 0.88, emissive: 0x1a1208, emissiveIntensity: 0.08 });
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.34,0.07,40),
+  new THREE.MeshStandardMaterial({ color: 0x2a3348, roughness: 0.38, metalness: 0.65 }));
+base.castShadow = true; electro.add(base);
+const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.020,0.74,20), brass);
+stem.position.y = 0.40; stem.castShadow = true; electro.add(stem);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.088,36,28), brass);
+knob.position.y = 0.80; knob.castShadow = true; electro.add(knob);
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xb8d8ff, transparent: true, opacity: 0.13, roughness: 0.04, metalness: 0.02,
+  transmission: 0.92, thickness: 0.18, side: THREE.DoubleSide, depthWrite: false });
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.225,0.56,40,1,true), glassMat);
+glass.position.y = 0.39; electro.add(glass);
+[[0.66,0.225],[0.12,0.225]].forEach(([y,r])=>{
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r,0.011,10,48), brass);
+  ring.position.y = y; ring.rotation.x = Math.PI/2; electro.add(ring);
+});
+
+const leafMat = new THREE.MeshStandardMaterial({
+  color: 0xf0d060, roughness: 0.28, metalness: 0.92,
+  emissive: 0x3a2800, emissiveIntensity: 0.22
+});
+// Longer, slightly wider leaves so opening angle is easy to see
+const leafGeo = new THREE.BoxGeometry(0.012, 0.28, 0.055);
+leafGeo.translate(0, -0.14, 0);
+const leafL = new THREE.Mesh(leafGeo, leafMat);
+const leafR = new THREE.Mesh(leafGeo, leafMat);
+leafL.castShadow = leafR.castShadow = true;
+const leafPivot = new THREE.Group();
+leafPivot.position.set(0, 0.52, 0);
+// Small rest gap so closed state is still two distinct leaves
+leafL.position.x = -0.014;
+leafR.position.x = 0.014;
+leafPivot.add(leafL, leafR);
+electro.add(leafPivot);
+scene.add(electro);
+
+/* Tools */
+const tools = {};
+function makeRod(col, tipCol, x, name) {
+  const g = new THREE.Group(); g.name = name;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.020,0.020,0.58,18),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.32, metalness: 0.18 }));
+  body.rotation.z = Math.PI/2; body.castShadow = true; g.add(body);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.026,16,12),
+    new THREE.MeshStandardMaterial({ color: tipCol, roughness: 0.22, metalness: 0.35 }));
+  tip.position.x = 0.29; tip.castShadow = true; g.add(tip);
+  g.position.set(x, 1.05, 0.58); scene.add(g);
+  g.userData.slots = [];
+  // Two rings of slots around the rod for denser charge cloud
+  for (let i = 0; i < 12; i++) {
+    const s = new THREE.Object3D();
+    s.position.set(-0.26 + i * 0.048, 0.032, (i % 2 === 0 ? 0.012 : -0.012));
+    g.add(s); g.userData.slots.push(s);
+  }
+  return g;
+}
+tools.glass = makeRod(0xd8eafc, 0xf0f8ff, -1.18, 'glass');
+tools.ebonite = makeRod(0x181b22, 0x3a4150, -0.55, 'ebonite');
+
+function makeCloth(col, x, name) {
+  const g = new THREE.Group(); g.name = name;
+  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.92 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.30,0.018,0.24), mat);
+  mesh.castShadow = true; g.add(mesh);
+  g.position.set(x, 0.98, 0.58); scene.add(g);
+  g.userData.slots = [];
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Object3D();
+    s.position.set(-0.12 + (i % 5) * 0.06, 0.022, (i < 5 ? 0.04 : -0.04));
+    g.add(s); g.userData.slots.push(s);
+  }
+  return g;
+}
+tools.silk = makeCloth(0xf0e0b0, 0.55, 'silk');
+tools.wool = makeCloth(0xb88858, 1.12, 'wool');
+
+const gndGroup = new THREE.Group();
+const plate = new THREE.Mesh(new THREE.BoxGeometry(0.38,0.022,0.28),
+  new THREE.MeshStandardMaterial({ color: 0x4a5568, roughness: 0.35, metalness: 0.75 }));
+plate.position.set(1.58, 0.975, -0.38); plate.castShadow = true; gndGroup.add(plate);
+const clipBody = new THREE.Mesh(new THREE.BoxGeometry(0.045,0.09,0.035),
+  new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.82 }));
+clipBody.position.set(1.58, 1.05, -0.38); gndGroup.add(clipBody);
+const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(1.58,1.10,-0.38), new THREE.Vector3(0.95,1.42,-0.18), new THREE.Vector3(0.08,1.76,0.02)
+]), new THREE.LineBasicMaterial({ color: 0x64748b }));
+gndGroup.add(wire); gndGroup.visible = false; scene.add(gndGroup);
+
+const knobSlots = [];
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2;
+  const r = 0.072 + (i % 2) * 0.018;
+  const s = new THREE.Object3D();
+  s.position.set(Math.cos(a) * r, 0.80 + (i % 3) * 0.012, Math.sin(a) * r);
+  electro.add(s); knobSlots.push(s);
+}
+// Stem slots (for net-charge distribution)
+const stemSlots = [];
+for (let i = 0; i < 6; i++) {
+  const s = new THREE.Object3D();
+  s.position.set((i % 2 ? 0.022 : -0.022), 0.55 + i * 0.04, 0.02);
+  electro.add(s); stemSlots.push(s);
+}
+const leafSlotsL = [], leafSlotsR = [];
+for (let i = 0; i < 7; i++) {
+  const sL = new THREE.Object3D();
+  sL.position.set(0, -0.035 - i * 0.034, 0.031);
+  leafL.add(sL); leafSlotsL.push(sL);
+  const sR = new THREE.Object3D();
+  sR.position.set(0, -0.035 - i * 0.034, 0.031);
+  leafR.add(sR); leafSlotsR.push(sR);
+}
+
+/* Charge sprites — denser, zoom-aware */
+const chargePool = [];
+function makeSprite(positive) {
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const ctx = c.getContext('2d');
+  const col = positive ? '#38bdf8' : '#f87171';
+  const grd = ctx.createRadialGradient(48, 48, 4, 48, 48, 42);
+  grd.addColorStop(0, col);
+  grd.addColorStop(0.4, col + 'cc');
+  grd.addColorStop(1, 'transparent');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, 96, 96);
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(48, 48, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 36px system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(positive ? '+' : '−', 48, 50);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c),
+    transparent: true, depthWrite: false, depthTest: true,
+    blending: THREE.AdditiveBlending
+  }));
+  sp.userData.baseScale = 0.11;
+  sp.scale.set(0.11, 0.11, 1);
+  return sp;
+}
+function clearCharges() {
+  chargePool.forEach(s => {
+    if (s.parent) s.parent.remove(s);
+    if (s.material.map) s.material.map.dispose();
+    s.material.dispose();
+  });
+  chargePool.length = 0;
+}
+let showChargeMarkers = true;
+function placeCharges(slots, q) {
+  // Lower threshold so small contact transfers still show markers
+  if (!showChargeMarkers || Math.abs(q) < 0.015 || !slots.length) return;
+  // denser markers so charge magnitude is readable
+  const n = Math.min(slots.length, Math.max(1, Math.round(Math.abs(q) * slots.length * 1.6)));
+  for (let i = 0; i < n; i++) {
+    const sp = makeSprite(q > 0);
+    slots[i].add(sp);
+    const lane = (i % 3) - 1;
+    sp.position.set(lane * 0.006, (i % 2 ? 1 : -1) * 0.004, 0.018 + (i % 2) * 0.004);
+    chargePool.push(sp);
+  }
+}
+function electroscopeSurfaceChargeModel() {
+  const q = Bodies.electro.q;
+
+  // ── Grounded ──────────────────────────────────────────────
+  // While grounded, free charge of like-sign has left to Earth.
+  // Leaves ALWAYS show zero (closed). Residual opposite charge (if any)
+  // sits only on the knob, bound by the external field of the rod.
+  if (Bodies.electro.grounded) {
+    if (rodNear && pol > 0.05 && Math.abs(q) > 0.02) {
+      return { knob: q, stem: 0, left: 0, right: 0 };
+    }
+    // Fully discharged (or no residual)
+    return { knob: 0, stem: 0, left: 0, right: 0 };
+  }
+
+  // ── Pure induction (net ≈ 0, rod near, not grounded) ───────
+  // Textbook charge separation — the ONLY case with opposite signs:
+  //   • Knob  = OPPOSITE to the rod
+  //   • Leaves = SAME as the rod  (they repel and open)
+  //   • Net on electroscope remains ~0
+  // Example: negative rod → knob positive, leaves negative.
+  // Example: positive rod → knob negative, leaves positive.
+  if (rodNear && pol > 0.05 && Math.abs(q) < 0.06) {
+    const induced = pol * 0.92;
+    // Explicit opposite signs — never the same on knob and leaves
+    return {
+      knob:  -polSign * induced * 0.90,   // OPPOSITE to rod
+      stem:  -polSign * induced * 0.10,   // OPPOSITE to rod
+      left:   polSign * induced * 0.50,   // SAME as rod
+      right:  polSign * induced * 0.50    // SAME as rod
+    };
+  }
+
+  // ── Net-charged electroscope (after contact or completed induction) ─
+  // Equilibrium conductor: ONE sign everywhere equal to sign of net q.
+  // Never show dual signs here.
+  if (Math.abs(q) >= 0.06) {
+    let leafFrac = 0.35;
+    let knobFrac = 0.15;
+    if (rodNear && pol > 0.05) {
+      // Weak geometric shift only — sign stays that of net q
+      if (Math.sign(q) === polSign) {
+        leafFrac = 0.40; knobFrac = 0.12; // same-sign rod pushes charge to leaves
+      } else {
+        leafFrac = 0.22; knobFrac = 0.35; // opposite rod pulls charge to knob
+      }
+    }
+    return {
+      knob: q * knobFrac,
+      stem: q * 0.15,
+      left: q * leafFrac,
+      right: q * leafFrac
+    };
+  }
+
+  // Neutral, idle
+  return { knob: 0, stem: 0, left: 0, right: 0 };
+}
+function refreshCharges() {
+  clearCharges();
+  placeCharges(tools.glass.userData.slots,Bodies.glass.q);
+  placeCharges(tools.ebonite.userData.slots,Bodies.ebonite.q);
+  placeCharges(tools.silk.userData.slots,Bodies.silk.q);
+  placeCharges(tools.wool.userData.slots,Bodies.wool.q);
+  const q=electroscopeSurfaceChargeModel();
+  placeCharges(knobSlots,q.knob); placeCharges(stemSlots,q.stem);
+  placeCharges(leafSlotsL,q.left); placeCharges(leafSlotsR,q.right);
+}
+
+/* Electrons */
+const electrons = [];
+function spawnElectrons(from, to, n=12) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.01,8,6),
+      new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.9 }));
+    m.position.copy(from); scene.add(m);
+    electrons.push({ mesh: m, from: from.clone(), to: to.clone(), t: -i*0.05, life: 1.25 });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI + ACTIONS (drive physics, then refresh view)
+   ═══════════════════════════════════════════════════════════ */
+let selected = null;
+let selectedRod = null;
+let selectedCloth = null;
+let busy = false;
+let animToken = 0; // cancel stale animations on reset
+
+function syncUI() {
+  const net = Bodies.electro.q;
+  document.getElementById('netDot').className = 'dot' + (Math.abs(net)>0.04 ? (net>0?' pos':' neg') : '');
+  document.getElementById('netVal').textContent = (net>0?'+':net<0?'−':'') + Math.abs(net).toFixed(2);
+  document.getElementById('needle').style.left = (50 + Math.max(-1,Math.min(1,net))*46) + '%';
+  document.getElementById('gndDot').className = 'dot' + (Bodies.electro.grounded ? ' gnd' : '');
+  document.getElementById('gndVal').textContent = Bodies.electro.grounded ? '⏚' : '⌀';
+  const err = conservationError();
+  document.getElementById('consDot').className = 'dot' + (err > 1e-6 ? ' err' : '');
+  document.getElementById('consVal').textContent = err > 1e-6 ? 'Σ!' : 'Σ';
+
+  // sci panel
+  const fmt = q => (q>0?'+':'') + q.toFixed(3);
+  document.getElementById('qGlass').textContent = fmt(Bodies.glass.q)+' nC';
+  document.getElementById('qSilk').textContent = fmt(Bodies.silk.q)+' nC';
+  document.getElementById('qEbonite').textContent = fmt(Bodies.ebonite.q)+' nC';
+  document.getElementById('qWool').textContent = fmt(Bodies.wool.q)+' nC';
+  document.getElementById('qElectro').textContent = fmt(Bodies.electro.q)+' nC';
+  const qs=electroscopeSurfaceChargeModel();
+  document.getElementById('qLeafL').textContent=fmt(qs.left)+' nC';
+  document.getElementById('qLeafR').textContent=fmt(qs.right)+' nC';
+  document.getElementById('qEarth').textContent = fmt(Bodies.earth.q)+' nC';
+  document.getElementById('qSum').textContent = fmt(systemSum());
+  const er = document.getElementById('qErr');
+  er.textContent = err.toExponential(2);
+  er.className = 'v ' + (err < 1e-8 ? 'ok' : 'bad');
+  document.getElementById('stPhase').textContent = phase;
+  document.getElementById('stDist').textContent = rodNear ? rodDist.toFixed(2) : '—';
+  document.getElementById('stPol').textContent = pol.toFixed(3) + (polSign ? (polSign>0?' (+)':' (-)') : '');
+  document.getElementById('stLeaf').textContent = (leafAngle*180/Math.PI).toFixed(1) + '°';
+  document.getElementById('stRub').textContent = rubCyclesTotal;
+  document.getElementById('stContact').textContent = contactCount;
+
+  const idle=!busy;
+  const pairOK=(selectedRod==='glass'&&selectedCloth==='silk')||(selectedRod==='ebonite'&&selectedCloth==='wool');
+  const hasRod=selectedRod==='glass'||selectedRod==='ebonite';
+  const charged=hasRod&&Math.abs(Bodies[selectedRod].q)>0.04;
+  document.getElementById('aRub').disabled=!idle||!pairOK||rodNear||Bodies.electro.grounded;
+  document.getElementById('aNear').disabled=!idle||!charged||rodNear||Bodies.electro.grounded;
+  document.getElementById('aTouch').disabled=!idle||!charged||Bodies.electro.grounded||Math.abs(Bodies[selectedRod].q)<0.04;
+  document.getElementById('aAway').disabled=!idle||!rodNear||Bodies.electro.grounded;
+  document.getElementById('aGnd').disabled=!idle;
+  document.getElementById('aGnd').textContent=Bodies.electro.grounded?'Unground':'Ground';
+}
+
+function selectTool(id) {
+  if(busy) return;
+  selected=id;
+  if(id==='glass'||id==='ebonite') selectedRod=id;
+  if(id==='silk'||id==='wool') selectedCloth=id;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('sel'));
+  const map={glass:'tGlass',ebonite:'tEbonite',silk:'tSilk',wool:'tWool',ground:'tGround'};
+  if(selectedRod) document.getElementById(map[selectedRod]).classList.add('sel');
+  if(selectedCloth) document.getElementById(map[selectedCloth]).classList.add('sel');
+  if(id==='ground') document.getElementById('tGround').classList.add('sel');
+  syncUI();
+}
+
+function animatePos(obj, target, dur, token, onDone) {
+  const start = obj.position.clone();
+  const t0 = performance.now();
+  function step(now) {
+    if (token !== animToken) return; // cancelled
+    const k = Math.min(1, (now - t0) / (dur * 1000));
+    const e = k * k * (3 - 2 * k);
+    obj.position.lerpVectors(start, target, e);
+    if (k < 1) {
+      requestAnimationFrame(step);
+    } else {
+      // Snap exactly to target — critical for contact distance checks
+      obj.position.copy(target);
+      if (onDone) onDone();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+/* --- Rub with real cycles + visible contact --- */
+function doRub() {
+  if(busy||!selectedRod||!selectedCloth||rodNear||Bodies.electro.grounded)return;
+  const rodId=selectedRod,clothId=selectedCloth;
+  if(!((rodId==='glass'&&clothId==='silk')||(rodId==='ebonite'&&clothId==='wool')))return;
+  busy=true;phase=STATE.RUBBING;syncUI();
+  const rod=tools[rodId],cloth=tools[clothId],home=rod.position.clone(),clothHome=cloth.position.clone();
+  const contactPos=cloth.position.clone().add(new THREE.Vector3(0,0.06,0)),token=animToken;
+  animatePos(rod,contactPos,0.45,token,()=>{
+    let cycle=0,total=PARAM.RUB_CYCLES_DEFAULT;
+    function oneCycle(){
+      if(token!==animToken)return;
+      const t0=performance.now();
+      function stroke(now){
+        if(token!==animToken)return;
+        const u=(now-t0)/280;
+        if(u<1){
+          rod.position.x=contactPos.x+Math.sin(u*Math.PI*2)*0.08;
+          rod.position.y=contactPos.y+Math.abs(Math.sin(u*Math.PI*2))*0.02;
+          cloth.rotation.z=Math.sin(u*Math.PI*2)*0.12;
+          requestAnimationFrame(stroke);
+        }else{
+          const r=rubCycle(rodId,clothId);refreshCharges();syncUI();cycle++;
+          if(cycle<total&&!r.saturated)oneCycle();
+          else{
+            cloth.rotation.set(0,0,0);cloth.position.copy(clothHome);
+            animatePos(rod,home,0.4,token,()=>{
+              phase=STATE.IDLE;busy=false;refreshCharges();syncUI();snapshot(`rub-${rodId}-${cycle}-cycles`);
+            });
+          }
+        }
+      }requestAnimationFrame(stroke);
+    }oneCycle();
+  });
+}
+
+function doNear() {
+  if (busy || rodNear || Bodies.electro.grounded || !(selectedRod === 'glass' || selectedRod === 'ebonite')) return;
+  const rodId = selectedRod;
+  if (Math.abs(Bodies[rodId].q) < 0.04) return;
+  busy = true;
+  phase = STATE.APPROACHING;
+  syncUI();
+  const token = animToken;
+  // Approach from the side, tip pointing toward knob, stop at induction distance
+  const nearPos = new THREE.Vector3(0.18, 1.72, 0.10);
+  animatePos(tools[rodId], nearPos, 0.70, token, () => {
+    activeRod = rodId;
+    rodNear = true;
+    rodDist = tipKnobDistance(rodId);
+    contactDoneThisApproach = false;
+    updatePolarization(activeRod, rodDist);
+    phase = STATE.INDUCTION;
+    busy = false;
+    refreshCharges();
+    syncUI();
+    snapshot('near');
+  });
+}
+
+function doTouch() {
+  if (busy || Bodies.electro.grounded) return;
+  const rodId = activeRod || selectedRod;
+  if (!(rodId === 'glass' || rodId === 'ebonite') || Math.abs(Bodies[rodId].q) < 0.04) return;
+  if (Math.abs(Bodies[rodId].q) < 0.04) return;
+  busy = true;
+  phase = STATE.CONTACTING;
+  syncUI();
+  const token = animToken;
+  // Ensure this rod is the active one for distance / polarization bookkeeping
+  activeRod = rodId;
+
+  // Tip onto the exact knob center
+  // Place group so tip (pos.x + ROD_TIP_LOCAL_X) sits on the knob centre
+  const contactTarget = new THREE.Vector3(
+    PARAM.KNOB_POS.x - PARAM.ROD_TIP_LOCAL_X,
+    PARAM.KNOB_POS.y,
+    PARAM.KNOB_POS.z
+  );
+
+  animatePos(tools[rodId], contactTarget, 0.45, token, () => {
+    activeRod = rodId;
+    rodNear = true;
+    rodDist = tipKnobDistance(rodId);
+    // Force matrix-free distance check after exact snap
+    rodDist = tipKnobDistance(rodId);
+    const res = contactInsulatorToConductor(rodId);
+
+    // Electron flow (only electrons move physically):
+    // transferred > 0 (positive to electro) → electrons electro → rod
+    // transferred < 0 (negative to electro) → electrons rod → electro
+    if (res.ok && Math.abs(res.transferred) > 1e-6) {
+      const tip = rodTipWorld(rodId);
+      const knobP = new THREE.Vector3(PARAM.KNOB_POS.x, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+      if (res.transferred > 0) spawnElectrons(knobP, tip, 18);
+      else spawnElectrons(tip, knobP, 18);
+    } else if (!res.ok) {
+      console.warn('[ElectroLab] contact failed:', res.reason, 'dist=', rodDist);
+    }
+
+    // Brief pause on contact, then withdraw to a clear hold distance
+    // so net charge on the electroscope is shown without induction mixing.
+    const holdPos = new THREE.Vector3(0.18, 1.72, 0.10);
+    setTimeout(() => {
+      if (token !== animToken) return;
+      animatePos(tools[rodId], holdPos, 0.45, token, () => {
+        rodDist = tipKnobDistance(rodId);
+        pol = 0;
+        polSign = 0;
+        phase = STATE.IDLE;
+        busy = false;
+        refreshCharges();
+        syncUI();
+        snapshot('contact:' + (res.transferred || 0).toFixed(3) + (res.ok ? '' : ':' + (res.reason || '')));
+      });
+    }, 280);
+  });
+}
+
+function doAway() {
+  if (busy || !rodNear || !activeRod) return;
+  if (Bodies.electro.grounded) {
+    // Wrong order: removing rod while still grounded lets the system re-neutralize
+    // when the external field vanishes. Require unground first.
+    return;
+  }
+  busy = true; phase = STATE.SEPARATING;
+  const token = animToken;
+  const id = activeRod;
+  const home = id==='glass' ? new THREE.Vector3(-1.18,1.05,0.58) : new THREE.Vector3(-0.55,1.05,0.58);
+  animatePos(tools[id], home, 0.65, token, () => {
+    rodNear = false; activeRod = null; rodDist = 99;
+    contactDoneThisApproach = false;
+    updatePolarization(null, 99);
+    phase = STATE.IDLE; busy = false; refreshCharges(); syncUI(); snapshot('away');
+  });
+}
+
+function doGround() {
+  if (busy) return;
+  busy = true;
+  if (!Bodies.electro.grounded) {
+    phase = STATE.GROUNDING;
+    const earth = new THREE.Vector3(1.58, 1.02, -0.38);
+    const knobP = new THREE.Vector3(0, 1.76, 0);
+    // Visual: charge of same sign as rod leaves the electroscope toward earth
+    // (for negative rod: electrons flow electroscope → earth)
+    if (rodNear && polSign < 0) spawnElectrons(knobP, earth, 16);
+    else if (rodNear && polSign > 0) spawnElectrons(earth, knobP, 16);
+    groundConnect();
+    gndGroup.visible = true;
+  } else {
+    phase = STATE.UNGROUNDING;
+    groundDisconnect();
+    gndGroup.visible = false;
+  }
+  if (rodNear && activeRod && !Bodies.electro.grounded) {
+    updatePolarization(activeRod, rodDist);
+  }
+  busy = false;
+  phase = rodNear
+    ? (Bodies.electro.grounded ? STATE.GROUNDED_INDUCTION : STATE.INDUCTION)
+    : STATE.IDLE;
+  refreshCharges(); syncUI(); snapshot(Bodies.electro.grounded ? 'ground' : 'unground');
+}
+
+function resetAll() {
+  animToken++; // cancel pending animations
+  busy = false;
+  // Dispose flying electrons
+  for (let i = electrons.length - 1; i >= 0; i--) {
+    const e = electrons[i];
+    scene.remove(e.mesh);
+    if (e.mesh.geometry) e.mesh.geometry.dispose();
+    if (e.mesh.material) e.mesh.material.dispose();
+  }
+  electrons.length = 0;
+  physicsReset();
+  gndGroup.visible = false;
+  tools.glass.position.set(-1.18, 1.05, 0.58);
+  tools.ebonite.position.set(-0.55, 1.05, 0.58);
+  tools.glass.rotation.set(0, 0, 0);
+  tools.ebonite.rotation.set(0, 0, 0);
+  tools.silk.rotation.set(0, 0, 0);
+  tools.wool.rotation.set(0, 0, 0);
+  clearCharges();
+  selected = null; selectedRod=null; selectedCloth=null;
+  tools.silk.position.set(0.55,0.98,0.58);tools.wool.position.set(1.12,0.98,0.58);
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('sel'));
+  syncUI();
+}
+
+/* Events */
+document.getElementById('tGlass').onclick = () => selectTool('glass');
+document.getElementById('tEbonite').onclick = () => selectTool('ebonite');
+document.getElementById('tSilk').onclick = () => selectTool('silk');
+document.getElementById('tWool').onclick = () => selectTool('wool');
+document.getElementById('tGround').onclick = () => selectTool('ground');
+document.getElementById('aRub').onclick = doRub;
+document.getElementById('aNear').onclick = doNear;
+document.getElementById('aTouch').onclick = doTouch;
+document.getElementById('aAway').onclick = doAway;
+document.getElementById('aGnd').onclick = doGround;
+document.getElementById('aReset').onclick = resetAll;
+document.getElementById('btnHelp').onclick = () => document.getElementById('helpOverlay').classList.add('show');
+document.getElementById('helpClose').onclick = () => document.getElementById('helpOverlay').classList.remove('show');
+document.getElementById('helpOverlay').onclick = e => { if (e.target.id==='helpOverlay') e.target.classList.remove('show'); };
+document.getElementById('btnSci').onclick = () => document.getElementById('sci').classList.toggle('open');
+document.getElementById('btnTest').onclick = () => {
+  document.getElementById('sci').classList.add('open');
+  document.getElementById('testOut').textContent = runTests();
+  syncUI();
+};
+document.getElementById('btnRunTests').onclick = () => {
+  document.getElementById('testOut').textContent = runTests();
+  syncUI();
+};
+document.getElementById('cyclesRange').addEventListener('input',e=>{
+  PARAM.RUB_CYCLES_DEFAULT=Number(e.target.value);
+  document.getElementById('cyclesValue').textContent=String(PARAM.RUB_CYCLES_DEFAULT);
+});
+document.getElementById('btnMarkers').onclick=()=>{
+  showChargeMarkers=!showChargeMarkers;
+  document.getElementById('btnMarkers').textContent=showChargeMarkers?'Hide charge markers':'Show charge markers';
+  refreshCharges();
+};
+
+/* Post FX */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.3, 0.45, 0.82));
+
+/* Loop */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  controls.update();
+
+  // leaf mechanics — responsive so open/close is obvious
+  const targetAng = computeLeafAngle();
+  leafAngle += (targetAng - leafAngle) * Math.min(1, dt * 7);
+  leafL.rotation.z = -leafAngle;
+  leafR.rotation.z = leafAngle;
+
+  // live polarization if rod near — keep leaf charges visible
+  // Live induction only when rod is near AND contact has not just charged the scope.
+  // After contact, we freeze pol so the net transferred charge is shown clearly.
+  if (rodNear && activeRod && !contactDoneThisApproach) {
+    rodDist = tipKnobDistance(activeRod);
+    const prevPol = pol;
+    updatePolarization(activeRod, rodDist);
+    if (Math.abs(pol - prevPol) > 0.03) {
+      refreshCharges();
+      syncUI();
+    }
+  }
+
+  for (let i = electrons.length - 1; i >= 0; i--) {
+    const e = electrons[i]; e.t += dt * 1.35; e.life -= dt;
+    if (e.t > 0 && e.t < 1) {
+      const k = e.t * e.t * (3 - 2 * e.t);
+      e.mesh.position.lerpVectors(e.from, e.to, k);
+      e.mesh.material.opacity = 0.85 * (1 - e.t * 0.25);
+      e.mesh.visible = true;
+    } else if (e.t >= 1 || e.life <= 0) {
+      scene.remove(e.mesh);
+      if (e.mesh.geometry) e.mesh.geometry.dispose();
+      if (e.mesh.material) e.mesh.material.dispose();
+      electrons.splice(i, 1);
+    } else e.mesh.visible = false;
+  }
+
+  // Zoom-aware charge size: closer camera → larger, clearer + / − marks
+  const camDist = camera.position.distanceTo(controls.target);
+  const zoomScale = THREE.MathUtils.clamp(3.6 / camDist, 0.75, 2.4);
+  const pulse = 1 + Math.sin(now * 0.004) * 0.08;
+  chargePool.forEach(s => {
+    const b = (s.userData.baseScale || 0.11) * zoomScale * pulse;
+    s.scale.set(b, b, 1);
+  });
+
+  composer.render();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight);
+});
+
+physicsReset();
+snapshot("ready");
+syncUI();
+requestAnimationFrame(frame);
+setTimeout(() => document.getElementById('loader').classList.add('hide'), 400);
+</script>
+</body>
+</html>
