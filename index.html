@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ElectroLab Scientific Pro v4</title>
+<title>ElectroLab Scientific Pro v5</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
@@ -83,6 +83,65 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
   .tb{width:40px;height:40px;font-size:14px}.act{height:40px;padding:0 8px;font-size:10px}
   #dock{padding:6px 7px;gap:4px}
 }
+
+/* —— Upgrade panels —— */
+#btnSettings,#btnGraph,#btnField{cursor:pointer;border:none}
+#graphPanel,#settingsPanel,#scenarioBar{
+  position:absolute;pointer-events:auto;z-index:26;
+  background:rgba(8,12,22,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(148,163,184,.18);border-radius:14px;
+  box-shadow:0 8px 32px rgba(0,0,0,.45)
+}
+#graphPanel{
+  bottom:72px;right:12px;width:min(320px,calc(100vw - 24px));padding:12px 14px;display:none
+}
+#graphPanel.open{display:block}
+#graphPanel h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:0 0 8px;font-weight:600}
+#chargeChart{width:100%;height:120px;border-radius:8px;background:rgba(0,0,0,.25)}
+#graphLegend{display:flex;gap:10px;margin-top:8px;font-size:10px;color:#94a3b8;flex-wrap:wrap}
+#graphLegend span{display:flex;align-items:center;gap:4px}
+#graphLegend i{width:10px;height:3px;border-radius:2px;display:inline-block}
+
+#settingsPanel{
+  top:54px;right:12px;width:min(300px,calc(100vw - 24px));padding:14px 16px;display:none;
+  max-height:calc(100vh - 140px);overflow-y:auto
+}
+#settingsPanel.open{display:block}
+#settingsPanel h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:12px 0 6px;font-weight:600}
+#settingsPanel h3:first-child{margin-top:0}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:12px;color:#cbd5e1}
+.set-row label{flex:1}
+.set-row input[type=range]{width:100px;accent-color:#38bdf8}
+.set-row input[type=checkbox]{accent-color:#38bdf8;width:16px;height:16px}
+.set-val{font-variant-numeric:tabular-nums;color:#38bdf8;font-size:11px;min-width:36px;text-align:right}
+
+#scenarioBar{
+  bottom:72px;left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap;justify-content:center;
+  max-width:min(720px,calc(100vw - 24px))
+}
+.sc-btn{
+  background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.25);
+  color:#7dd3fc;padding:6px 12px;border-radius:999px;font-size:11px;cursor:pointer;
+  transition:all .15s;white-space:nowrap
+}
+.sc-btn:hover{background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.5)}
+.sc-btn:disabled{opacity:.4;cursor:not-allowed}
+.sc-btn.active{background:rgba(56,189,248,.3);border-color:#38bdf8;color:#fff}
+
+#fieldBadge{
+  position:absolute;top:54px;left:50%;transform:translateX(-50%);
+  background:rgba(8,12,22,.75);backdrop-filter:blur(12px);
+  border:1px solid rgba(148,163,184,.15);border-radius:999px;
+  padding:4px 12px;font-size:10px;color:#64748b;pointer-events:none;z-index:22;
+  display:none
+}
+#fieldBadge.on{display:block}
+
+@media(max-width:640px){
+  #graphPanel{bottom:auto;top:54px;right:12px;left:12px;width:auto}
+  #scenarioBar{bottom:auto;top:auto;left:12px;right:12px;transform:none;position:relative;margin:8px}
+}
 </style>
 </head>
 <body>
@@ -90,8 +149,53 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div class="bar" style="justify-content:space-between">
-    <div class="pill"><span style="font-weight:700">ElectroLab</span><span style="opacity:.5;font-size:10px">Scientific Pro v4 · Advanced</span></div>
+  
+<!-- Scenario strip -->
+<div id="scenarioBar">
+  <button class="sc-btn" data-sc="induction">⚡ Induction charge</button>
+  <button class="sc-btn" data-sc="contact">🔗 Contact charge</button>
+  <button class="sc-btn" data-sc="neutralize">⚖️ Neutralize</button>
+  <button class="sc-btn" data-sc="compare">🔬 Compare +/-</button>
+</div>
+
+<!-- Live charge graph -->
+<div id="graphPanel">
+  <h3>Charge vs time (nC)</h3>
+  <canvas id="chargeChart" width="300" height="120"></canvas>
+  <div id="graphLegend">
+    <span><i style="background:#38bdf8"></i>Rod</span>
+    <span><i style="background:#f472b6"></i>Electroscope</span>
+    <span><i style="background:#a3e635"></i>Earth</span>
+  </div>
+</div>
+
+<!-- Settings panel -->
+<div id="settingsPanel">
+  <h3>Visualization</h3>
+  <div class="set-row"><label>Electric field lines</label><input type="checkbox" id="setField" checked></div>
+  <div class="set-row"><label>Charge markers</label><input type="checkbox" id="setMarkers" checked></div>
+  <div class="set-row"><label>Electron animation</label><input type="checkbox" id="setElectrons" checked></div>
+  <div class="set-row"><label>Live charge graph</label><input type="checkbox" id="setGraph"></div>
+  <h3>Physics display</h3>
+  <div class="set-row"><label>Leaf visual scale</label>
+    <input type="range" id="setLeafScale" min="3" max="12" step="0.5" value="7.5">
+    <span class="set-val" id="valLeafScale">7.5</span></div>
+  <div class="set-row"><label>Field line density</label>
+    <input type="range" id="setFieldDensity" min="4" max="16" step="2" value="8">
+    <span class="set-val" id="valFieldDensity">8</span></div>
+  <div class="set-row"><label>Animation speed</label>
+    <input type="range" id="setAnimSpeed" min="0.4" max="2" step="0.1" value="1">
+    <span class="set-val" id="valAnimSpeed">1.0×</span></div>
+  <h3>Lab</h3>
+  <div class="set-row"><label>Slow-motion mode</label><input type="checkbox" id="setSlowMo"></div>
+  <div class="set-row"><label>Auto-record graph</label><input type="checkbox" id="setAutoGraph" checked></div>
+  <div class="set-row"><button class="act" id="btnClearGraph" style="width:100%;margin-top:4px">Clear graph history</button></div>
+</div>
+
+<div id="fieldBadge">⚡ Field lines ON</div>
+
+<div class="bar" style="justify-content:space-between">
+    <div class="pill"><span style="font-weight:700">ElectroLab</span><span style="opacity:.5;font-size:10px">Scientific Pro v5 · Field · Graph · Scenarios</span></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <div class="pill" style="gap:8px">
         <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="netDot"></div><span id="netVal">0.00</span></div>
@@ -99,7 +203,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05080f;
         <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="gndDot"></div><span id="gndVal">⌀</span></div>
         <div style="display:flex;align-items:center;gap:4px"><div class="dot" id="consDot"></div><span id="consVal">Σ</span></div>
       </div>
+      <button class="pill" id="btnField" title="Toggle electric field lines" style="cursor:pointer;border:none">⚡</button>
+      <button class="pill" id="btnGraph" title="Charge graph" style="cursor:pointer;border:none">📈</button>
       <button class="pill" id="btnSci" aria-label="Scientific data panel" title="Scientific data panel" style="cursor:pointer;border:none">📊</button>
+      <button class="pill" id="btnSettings" title="Lab settings" style="cursor:pointer;border:none">⚙️</button>
       <button class="pill" id="btnHelp" aria-label="Open scientific guide" title="Scientific guide" style="cursor:pointer;border:none">?</button>
       <button class="pill" id="btnTest" aria-label="Run automated tests" title="Run automated tests" style="cursor:pointer;border:none;font-size:11px">Test</button>
     </div>
@@ -1162,18 +1269,24 @@ function electroscopeSurfaceChargeModel() {
 }
 function refreshCharges() {
   clearCharges();
-  placeCharges(tools.glass.userData.slots,Bodies.glass.q);
-  placeCharges(tools.ebonite.userData.slots,Bodies.ebonite.q);
-  placeCharges(tools.silk.userData.slots,Bodies.silk.q);
-  placeCharges(tools.wool.userData.slots,Bodies.wool.q);
-  const q=electroscopeSurfaceChargeModel();
-  placeCharges(knobSlots,q.knob); placeCharges(stemSlots,q.stem);
-  placeCharges(leafSlotsL,q.left); placeCharges(leafSlotsR,q.right);
+  if (typeof LabSettings !== 'undefined' && LabSettings.markers === false) {
+    return;
+  }
+  placeCharges(tools.glass.userData.slots, Bodies.glass.q);
+  placeCharges(tools.ebonite.userData.slots, Bodies.ebonite.q);
+  placeCharges(tools.silk.userData.slots, Bodies.silk.q);
+  placeCharges(tools.wool.userData.slots, Bodies.wool.q);
+  const q = electroscopeSurfaceChargeModel();
+  placeCharges(knobSlots, q.knob);
+  placeCharges(stemSlots, q.stem);
+  placeCharges(leafSlotsL, q.left);
+  placeCharges(leafSlotsR, q.right);
 }
 
 /* Electrons */
 const electrons = [];
 function spawnElectrons(from, to, n=12) {
+  if (typeof LabSettings !== 'undefined' && LabSettings.electrons === false) return;
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.01,8,6),
       new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.9 }));
@@ -1446,6 +1559,8 @@ function resetAll() {
   }
   electrons.length = 0;
   physicsReset();
+  if (typeof clearFieldLines === 'function') clearFieldLines();
+  if (typeof clearGraphHistory === 'function') clearGraphHistory();
   gndGroup.visible = false;
   tools.glass.position.set(-1.18, 1.05, 0.58);
   tools.ebonite.position.set(-0.55, 1.05, 0.58);
@@ -1500,6 +1615,337 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.3, 0.45, 0.82));
 
+
+/* ═══════════════════════════════════════════════════════════
+   ADVANCED FEATURES: Field lines · Charge graph · Scenarios · Settings
+   ═══════════════════════════════════════════════════════════ */
+const LabSettings = {
+  fieldLines: true,
+  markers: true,
+  electrons: true,
+  graph: false,
+  autoGraph: true,
+  leafScale: 7.5,
+  fieldDensity: 8,
+  animSpeed: 1.0,
+  slowMo: false
+};
+
+// —— Charge history for live graph ——
+const chargeHistory = { t: [], rod: [], electro: [], earth: [] };
+const GRAPH_MAX = 180; // ~ samples
+let graphT0 = performance.now();
+function pushGraphSample() {
+  if (!LabSettings.autoGraph && !LabSettings.graph) return;
+  const t = (performance.now() - graphT0) / 1000;
+  let rodQ = 0;
+  if (activeRod && Bodies[activeRod]) rodQ = Bodies[activeRod].q;
+  else if (selectedRod && Bodies[selectedRod]) rodQ = Bodies[selectedRod].q;
+  chargeHistory.t.push(t);
+  chargeHistory.rod.push(rodQ);
+  chargeHistory.electro.push(Bodies.electro.q);
+  chargeHistory.earth.push(Bodies.earth.q);
+  while (chargeHistory.t.length > GRAPH_MAX) {
+    chargeHistory.t.shift(); chargeHistory.rod.shift();
+    chargeHistory.electro.shift(); chargeHistory.earth.shift();
+  }
+}
+function clearGraphHistory() {
+  chargeHistory.t.length = 0;
+  chargeHistory.rod.length = 0;
+  chargeHistory.electro.length = 0;
+  chargeHistory.earth.length = 0;
+  graphT0 = performance.now();
+  drawChargeGraph();
+}
+function drawChargeGraph() {
+  const canvas = document.getElementById('chargeChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  // grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = (H / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  if (chargeHistory.t.length < 2) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px system-ui';
+    ctx.fillText('Perform an experiment…', 12, H / 2);
+    return;
+  }
+  const all = chargeHistory.rod.concat(chargeHistory.electro, chargeHistory.earth);
+  let mn = Math.min(...all, -0.1), mx = Math.max(...all, 0.1);
+  const pad = (mx - mn) * 0.15 || 0.1;
+  mn -= pad; mx += pad;
+  const t0 = chargeHistory.t[0], t1 = chargeHistory.t[chargeHistory.t.length - 1];
+  const dt = Math.max(0.01, t1 - t0);
+  function xAt(t) { return ((t - t0) / dt) * (W - 8) + 4; }
+  function yAt(q) { return H - 4 - ((q - mn) / (mx - mn)) * (H - 8); }
+  function strokeSeries(arr, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const x = xAt(chargeHistory.t[i]), y = yAt(arr[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // zero line
+  ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  const y0 = yAt(0);
+  ctx.moveTo(0, y0); ctx.lineTo(W, y0); ctx.stroke();
+  ctx.setLineDash([]);
+  strokeSeries(chargeHistory.rod, '#38bdf8');
+  strokeSeries(chargeHistory.electro, '#f472b6');
+  strokeSeries(chargeHistory.earth, '#a3e635');
+}
+
+// —— Electric field lines (educational visualization) ——
+const fieldGroup = new THREE.Group();
+fieldGroup.name = 'fieldLines';
+scene.add(fieldGroup);
+const fieldMats = {
+  pos: new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }),
+  neg: new THREE.LineBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.55 })
+};
+
+function clearFieldLines() {
+  while (fieldGroup.children.length) {
+    const c = fieldGroup.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    fieldGroup.remove(c);
+  }
+}
+
+function integrateFieldLine(origin, dir0, qSign, steps, stepLen) {
+  // Simple Coulomb proxy from rod tip charge + electroscope as point
+  const pts = [origin.clone()];
+  let p = origin.clone();
+  let dir = dir0.clone().normalize();
+  const rodQ = (activeRod && Bodies[activeRod]) ? Bodies[activeRod].q : 0;
+  const eleQ = Bodies.electro.q;
+  const soft = 0.12;
+  for (let s = 0; s < steps; s++) {
+    // Field from rod tip
+    const tip = activeRod ? rodTipWorld(activeRod) : origin.clone();
+    const rRod = p.clone().sub(tip);
+    const dRod2 = rRod.lengthSq() + soft * soft;
+    const Erod = rRod.multiplyScalar(rodQ / (dRod2 * Math.sqrt(dRod2)));
+    // Field from electroscope (knob)
+    const knob = new THREE.Vector3(PARAM.KNOB_POS.x, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z);
+    const rEle = p.clone().sub(knob);
+    const dEle2 = rEle.lengthSq() + soft * soft;
+    const Eele = rEle.multiplyScalar(eleQ / (dEle2 * Math.sqrt(dEle2)));
+    const E = Erod.add(Eele);
+    if (E.lengthSq() < 1e-8) break;
+    E.normalize();
+    // Follow field direction for + test charge; reverse for - source display
+    if (qSign < 0) E.negate();
+    p.add(E.multiplyScalar(stepLen));
+    // stop if far or into ground plane
+    if (p.y < 0.05 || p.distanceTo(origin) > 2.8) break;
+    pts.push(p.clone());
+  }
+  return pts;
+}
+
+function updateFieldLines() {
+  clearFieldLines();
+  if (!LabSettings.fieldLines) {
+    document.getElementById('fieldBadge').classList.remove('on');
+    return;
+  }
+  document.getElementById('fieldBadge').classList.add('on');
+  if (!activeRod && !rodNear) {
+    // still show residual field from charged electroscope
+    if (Math.abs(Bodies.electro.q) < 0.05) return;
+  }
+  const n = LabSettings.fieldDensity | 0;
+  const sources = [];
+  if (activeRod && Math.abs(Bodies[activeRod].q) > 0.04) {
+    sources.push({ pos: rodTipWorld(activeRod), q: Bodies[activeRod].q });
+  }
+  if (Math.abs(Bodies.electro.q) > 0.04 || (rodNear && pol > 0.1)) {
+    sources.push({
+      pos: new THREE.Vector3(PARAM.KNOB_POS.x, PARAM.KNOB_POS.y, PARAM.KNOB_POS.z),
+      q: Bodies.electro.q || (polSign * pol * 0.5)
+    });
+  }
+  for (const src of sources) {
+    const sign = Math.sign(src.q) || 1;
+    for (let i = 0; i < n; i++) {
+      const theta = (i / n) * Math.PI * 2;
+      const phi = 0.35 + 0.4 * Math.sin(i * 1.7);
+      const dir = new THREE.Vector3(
+        Math.cos(theta) * Math.sin(phi),
+        Math.cos(phi) * 0.6 + 0.2,
+        Math.sin(theta) * Math.sin(phi)
+      );
+      // outward for + charge, inward seed for -
+      if (sign < 0) dir.negate();
+      const start = src.pos.clone().add(dir.clone().multiplyScalar(0.06));
+      const pts = integrateFieldLine(start, dir, sign, 36, 0.055);
+      if (pts.length < 2) continue;
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, sign > 0 ? fieldMats.pos : fieldMats.neg);
+      fieldGroup.add(line);
+    }
+  }
+}
+
+// —— Scenario runner ——
+let scenarioRunning = false;
+async function waitMs(ms) {
+  const speed = LabSettings.slowMo ? 0.4 : LabSettings.animSpeed;
+  const t = ms / Math.max(0.25, speed);
+  return new Promise(r => setTimeout(r, t));
+}
+async function waitUntilIdle(maxMs = 8000) {
+  const t0 = performance.now();
+  while (busy && performance.now() - t0 < maxMs) await waitMs(50);
+}
+async function runScenario(name) {
+  if (scenarioRunning || busy) return;
+  scenarioRunning = true;
+  document.querySelectorAll('.sc-btn').forEach(b => {
+    b.disabled = true;
+    b.classList.toggle('active', b.dataset.sc === name);
+  });
+  try {
+    resetAll();
+    await waitMs(400);
+
+    if (name === 'induction') {
+      // Negative rod → induction charging → positive electroscope
+      selectedRod = 'ebonite'; selectedCloth = 'wool';
+      selectTool('ebonite');
+      await waitMs(200);
+      doRub();
+      await waitUntilIdle();
+      await waitMs(300);
+      doNear();
+      await waitUntilIdle();
+      await waitMs(600);
+      doGround();
+      await waitMs(500);
+      // unground via doGround toggle
+      doGround();
+      await waitMs(400);
+      doAway();
+      await waitUntilIdle();
+    } else if (name === 'contact') {
+      selectedRod = 'glass'; selectedCloth = 'silk';
+      selectTool('glass');
+      await waitMs(200);
+      doRub();
+      await waitUntilIdle();
+      await waitMs(200);
+      doTouch();
+      await waitUntilIdle();
+      await waitMs(300);
+      doAway();
+      await waitUntilIdle();
+    } else if (name === 'neutralize') {
+      // Charge positive then neutralize with negative
+      selectedRod = 'glass'; selectedCloth = 'silk';
+      selectTool('glass');
+      doRub(); await waitUntilIdle();
+      doTouch(); await waitUntilIdle();
+      doAway(); await waitUntilIdle();
+      await waitMs(300);
+      selectedRod = 'ebonite'; selectedCloth = 'wool';
+      selectTool('ebonite');
+      doRub(); await waitUntilIdle();
+      doTouch(); await waitUntilIdle();
+      doAway(); await waitUntilIdle();
+    } else if (name === 'compare') {
+      // Show induction leaves open then contact same-sign
+      selectedRod = 'ebonite'; selectedCloth = 'wool';
+      selectTool('ebonite');
+      doRub(); await waitUntilIdle();
+      doNear(); await waitUntilIdle();
+      await waitMs(1200);
+      doAway(); await waitUntilIdle();
+      await waitMs(200);
+      doTouch(); await waitUntilIdle();
+      doAway(); await waitUntilIdle();
+    }
+  } catch (err) {
+    console.warn('Scenario error', err);
+  }
+  scenarioRunning = false;
+  document.querySelectorAll('.sc-btn').forEach(b => {
+    b.disabled = false;
+    b.classList.remove('active');
+  });
+  updateFieldLines();
+  pushGraphSample();
+  drawChargeGraph();
+  syncUI();
+}
+
+// —— Settings UI wiring ——
+function applySettingsFromUI() {
+  LabSettings.fieldLines = document.getElementById('setField').checked;
+  LabSettings.markers = document.getElementById('setMarkers').checked;
+  LabSettings.electrons = document.getElementById('setElectrons').checked;
+  LabSettings.graph = document.getElementById('setGraph').checked;
+  LabSettings.autoGraph = document.getElementById('setAutoGraph').checked;
+  LabSettings.slowMo = document.getElementById('setSlowMo').checked;
+  LabSettings.leafScale = parseFloat(document.getElementById('setLeafScale').value);
+  LabSettings.fieldDensity = parseInt(document.getElementById('setFieldDensity').value, 10);
+  LabSettings.animSpeed = parseFloat(document.getElementById('setAnimSpeed').value);
+  PARAM.LEAF_VISUAL_SCALE = LabSettings.leafScale;
+  document.getElementById('valLeafScale').textContent = LabSettings.leafScale.toFixed(1);
+  document.getElementById('valFieldDensity').textContent = String(LabSettings.fieldDensity);
+  document.getElementById('valAnimSpeed').textContent = LabSettings.animSpeed.toFixed(1) + '×';
+  document.getElementById('graphPanel').classList.toggle('open', LabSettings.graph);
+  updateFieldLines();
+  if (!LabSettings.markers) clearCharges();
+  else refreshCharges();
+  leafAngle = computeLeafAngle();
+}
+function wireAdvancedUI() {
+  const toggle = (id, panel) => {
+    document.getElementById(id).addEventListener('click', () => {
+      document.getElementById(panel).classList.toggle('open');
+    });
+  };
+  toggle('btnGraph', 'graphPanel');
+  toggle('btnSettings', 'settingsPanel');
+  document.getElementById('btnField').addEventListener('click', () => {
+    LabSettings.fieldLines = !LabSettings.fieldLines;
+    document.getElementById('setField').checked = LabSettings.fieldLines;
+    updateFieldLines();
+  });
+  ['setField','setMarkers','setElectrons','setGraph','setAutoGraph','setSlowMo'].forEach(id => {
+    document.getElementById(id).addEventListener('change', applySettingsFromUI);
+  });
+  ['setLeafScale','setFieldDensity','setAnimSpeed'].forEach(id => {
+    document.getElementById(id).addEventListener('input', applySettingsFromUI);
+  });
+  document.getElementById('btnClearGraph').addEventListener('click', clearGraphHistory);
+  document.querySelectorAll('.sc-btn').forEach(btn => {
+    btn.addEventListener('click', () => runScenario(btn.dataset.sc));
+  });
+}
+wireAdvancedUI();
+
+// Hook spawnElectrons to respect setting
+const _spawnElectrons = typeof spawnElectrons === 'function' ? spawnElectrons : null;
+// (spawnElectrons is defined earlier — wrap usage in doTouch already; gate inside frame)
+
+let fieldUpdateAcc = 0;
+let graphUpdateAcc = 0;
+
+
 /* Loop */
 let last = performance.now();
 function frame(now) {
@@ -1548,6 +1994,25 @@ function frame(now) {
     const b = (s.userData.baseScale || 0.11) * zoomScale * pulse;
     s.scale.set(b, b, 1);
   });
+
+  // Advanced: field lines & graph (throttled)
+  fieldUpdateAcc += dt;
+  if (fieldUpdateAcc > 0.12) {
+    fieldUpdateAcc = 0;
+    if (LabSettings.fieldLines) updateFieldLines();
+  }
+  graphUpdateAcc += dt;
+  if (graphUpdateAcc > 0.15) {
+    graphUpdateAcc = 0;
+    pushGraphSample();
+    if (LabSettings.graph || document.getElementById('graphPanel').classList.contains('open'))
+      drawChargeGraph();
+  }
+
+  // Gate electron visibility
+  if (!LabSettings.electrons) {
+    for (const e of electrons) e.mesh.visible = false;
+  }
 
   composer.render();
   requestAnimationFrame(frame);
